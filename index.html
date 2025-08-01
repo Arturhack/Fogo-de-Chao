@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gaucho Story Starter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        h1, h2, .font-display {
+            font-family: 'Cinzel', serif;
+        }
+        .fire-gradient {
+            background: linear-gradient(135deg, #f97316, #ef4444, #eab308);
+        }
+        .modal-content {
+            background-size: cover;
+            background-position: center;
+        }
+        .favorite.active {
+            color: #facc15; /* yellow-400 */
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white antialiased">
+
+    <!-- Main Container -->
+    <div class="container mx-auto p-4 md:p-8 max-w-2xl text-center">
+        
+        <header class="mb-8 relative">
+            <h1 class="text-4xl md:text-5xl font-bold text-amber-400 mb-2" data-lang-key="title">Gaucho Story Starter</h1>
+            <p class="text-gray-300 text-lg" data-lang-key="subtitle">Your daily dose of Brazilian steakhouse lore.</p>
+            <div class="absolute top-0 right-0">
+                <select id="language-switcher" class="bg-gray-800 border border-gray-700 text-white text-sm rounded-lg focus:ring-amber-500 focus:border-amber-500 p-2">
+                    <option value="en">English</option>
+                    <option value="es">Español</option>
+                    <option value="pt">Português</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- Featured Story Button -->
+        <div class="mb-12">
+            <h2 class="text-2xl font-bold mb-4 text-white" data-lang-key="featured_story_title">Get Today's Featured Story</h2>
+            <button id="random-fact-btn" class="w-full py-4 px-6 bg-amber-500 hover:bg-amber-600 text-gray-900 font-bold text-xl rounded-lg shadow-lg transform hover:scale-105 transition-transform duration-300 ease-in-out font-display" data-lang-key="featured_story_button">
+                Tell Me Something Interesting
+            </button>
+        </div>
+
+        <!-- Category Buttons -->
+        <div>
+            <h2 class="text-2xl font-bold mb-4 text-white" data-lang-key="explore_title">Or, Explore by Topic</h2>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button data-category="gaucho" class="category-btn bg-red-700 hover:bg-red-800 text-white font-bold py-3 px-2 rounded-lg shadow-md transition-colors" data-lang-key="gaucho_life">Gaucho Life</button>
+                <button data-category="churrasco" class="category-btn bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 px-2 rounded-lg shadow-md transition-colors" data-lang-key="churrasco_101">Churrasco 101</button>
+                <button data-category="meats" class="category-btn bg-red-800 hover:bg-red-900 text-white font-bold py-3 px-2 rounded-lg shadow-md transition-colors" data-lang-key="our_meats">Our Meats</button>
+                <button data-category="drinks" class="category-btn bg-green-700 hover:bg-green-800 text-white font-bold py-3 px-2 rounded-lg shadow-md transition-colors" data-lang-key="brazilian_sips">Brazilian Sips</button>
+            </div>
+             <button id="show-favorites-btn" class="mt-8 py-3 px-6 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-lg transition-colors" data-lang-key="my_favorites">My Favorites</button>
+        </div>
+    </div>
+
+    <!-- Modal for displaying the fact -->
+    <div id="fact-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 hidden z-50">
+        <div id="modal-content" class="modal-content bg-gray-800 border-2 border-amber-500 rounded-lg shadow-2xl max-w-lg w-full p-6 md:p-8 text-left relative">
+            <div class="absolute inset-0 bg-black opacity-60 rounded-lg"></div>
+            <div class="relative z-10">
+                <button id="close-modal-btn" class="absolute top-0 right-1 text-gray-300 hover:text-white text-4xl font-bold">&times;</button>
+                <h3 class="font-display text-2xl font-bold text-amber-400 mb-4" data-lang-key="modal_title">Here's a great story...</h3>
+                <p id="fact-text" class="text-gray-200 text-lg leading-relaxed mb-4"></p>
+                <button id="favorite-btn" class="favorite text-2xl text-gray-500 hover:text-yellow-400 transition-colors"><i class="fas fa-star"></i></button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Favorites Modal -->
+    <div id="favorites-modal" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-gray-800 border-2 border-amber-500 rounded-lg shadow-2xl max-w-lg w-full p-6 md:p-8 relative">
+            <button id="close-favorites-modal-btn" class="absolute top-2 right-3 text-gray-400 hover:text-white text-3xl font-bold">&times;</button>
+            <h3 class="font-display text-2xl font-bold text-amber-400 mb-4" data-lang-key="favorites_title">Favorite Stories</h3>
+            <ul id="favorites-list" class="text-left list-disc list-inside text-gray-200 space-y-2">
+                <!-- Favorite items will be injected here -->
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM Elements ---
+            const languageSwitcher = document.getElementById('language-switcher');
+            const randomFactBtn = document.getElementById('random-fact-btn');
+            const categoryBtns = document.querySelectorAll('.category-btn');
+            const modal = document.getElementById('fact-modal');
+            const modalContent = document.getElementById('modal-content');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const factText = document.getElementById('fact-text');
+            const favoriteBtn = document.getElementById('favorite-btn');
+            const showFavoritesBtn = document.getElementById('show-favorites-btn');
+            const favoritesModal = document.getElementById('favorites-modal');
+            const closeFavoritesModalBtn = document.getElementById('close-favorites-modal-btn');
+            const favoritesList = document.getElementById('favorites-list');
+
+            // --- State ---
+            let currentFact = null;
+            let favorites = JSON.parse(localStorage.getItem('gaucho_favorites')) || [];
+            let currentLanguage = 'en';
+
+            // --- Data Store ---
+            const translations = {
+                en: {
+                    title: "Gaucho Story Starter",
+                    subtitle: "Your daily dose of Brazilian steakhouse lore.",
+                    featured_story_title: "Get Today's Featured Story",
+                    featured_story_button: "Tell Me Something Interesting",
+                    explore_title: "Or, Explore by Topic",
+                    gaucho_life: "Gaucho Life",
+                    churrasco_101: "Churrasco 101",
+                    our_meats: "Our Meats",
+                    brazilian_sips: "Brazilian Sips",
+                    my_favorites: "My Favorites",
+                    modal_title: "Here's a great story...",
+                    favorites_title: "Favorite Stories",
+                    no_favorites: "You haven't saved any favorite stories yet."
+                },
+                es: {
+                    title: "Iniciador de Historias Gauchas",
+                    subtitle: "Tu dosis diaria de la tradición de las churrasquerías.",
+                    featured_story_title: "Obtén la Historia del Día",
+                    featured_story_button: "Cuéntame Algo Interesante",
+                    explore_title: "O, Explora por Tema",
+                    gaucho_life: "Vida Gaucha",
+                    churrasco_101: "Churrasco 101",
+                    our_meats: "Nuestras Carnes",
+                    brazilian_sips: "Bebidas Brasileñas",
+                    my_favorites: "Mis Favoritos",
+                    modal_title: "Aquí tienes una gran historia...",
+                    favorites_title: "Historias Favoritas",
+                    no_favorites: "Aún no has guardado ninguna historia favorita."
+                },
+                pt: {
+                    title: "Iniciador de Histórias de Gaúcho",
+                    subtitle: "Sua dose diária de conhecimento sobre churrascarias.",
+                    featured_story_title: "Obtenha a História do Dia",
+                    featured_story_button: "Conte-me Algo Interessante",
+                    explore_title: "Ou, Explore por Tópico",
+                    gaucho_life: "Vida de Gaúcho",
+                    churrasco_101: "Churrasco 101",
+                    our_meats: "Nossas Carnes",
+                    brazilian_sips: "Bebidas Brasileiras",
+                    my_favorites: "Meus Favoritos",
+                    modal_title: "Aqui está uma ótima história...",
+                    favorites_title: "Histórias Favoritas",
+                    no_favorites: "Você ainda não salvou nenhuma história favorita."
+                }
+            };
+
+            const facts = {
+                gaucho: {
+                    image: 'https://images.unsplash.com/photo-1588665353633-935c67d261a8?q=80&w=2070&auto=format&fit=crop',
+                    en: [
+                        "The original Gauchos were nomadic horsemen of the South American Pampas (grasslands) in the 18th and 19th centuries. Their self-reliant lifestyle is the spirit behind the service at a churrascaria.",
+                        "Gaucho clothing was all about function. Their baggy trousers, called 'bombachas,' were perfect for riding horses, and the wide-brimmed hat protected them from the sun.",
+                        "A Gaucho's most important tools were his horse, his 'facón' (a large knife used for everything), and his 'boleadoras' (a throwing weapon made of weights on cords to entangle the legs of cattle).",
+                        "Gauchos have a strong code of ethics, valuing bravery, loyalty, and hospitality above all else. Welcoming a stranger to their fire for a meal was a point of honor."
+                    ],
+                    es: [
+                        "Los Gauchos originales eran jinetes nómadas de las Pampas sudamericanas en los siglos XVIII y XIX. Su estilo de vida autosuficiente es el espíritu detrás del servicio en una churrascaría.",
+                        "La vestimenta del Gaucho era puramente funcional. Sus pantalones anchos, llamados 'bombachas', eran perfectos para montar a caballo, y el sombrero de ala ancha los protegía del sol.",
+                        "Las herramientas más importantes de un Gaucho eran su caballo, su 'facón' (un cuchillo grande para todo uso) y sus 'boleadoras' (un arma arrojadiza para enredar las patas del ganado).",
+                        "Los Gauchos tienen un fuerte código de ética, valorando la valentía, la lealtad y la hospitalidad. Recibir a un extraño en su fogón para una comida era un punto de honor."
+                    ],
+                    pt: [
+                        "Os Gaúchos originais eram cavaleiros nômades dos Pampas sul-americanos nos séculos 18 e 19. Seu estilo de vida autossuficiente é o espírito por trás do serviço em uma churrascaria.",
+                        "A roupa do Gaúcho era totalmente funcional. Suas calças largas, chamadas 'bombachas', eram perfeitas para andar a cavalo, e o chapéu de abas largas os protegia do sol.",
+                        "As ferramentas mais importantes de um Gaúcho eram seu cavalo, seu 'facão' (uma faca grande para tudo) e suas 'boleadoras' (uma arma de arremesso para prender as pernas do gado).",
+                        "Os Gaúchos têm um forte código de ética, valorizando a bravura, a lealdade e a hospitalidade. Acolher um estranho em seu fogo para uma refeição era um ponto de honra."
+                    ]
+                },
+                churrasco: {
+                    image: 'https://images.unsplash.com/photo-1594041682479-96a1a84f3918?q=80&w=2070&auto=format&fit=crop',
+                    en: [
+                        "The art of 'churrasco' (Brazilian barbecue) began with Gauchos. They would dig pits in the ground, start a fire, and slow-roast large cuts of meat on skewers over the embers.",
+                        "Traditionally, the only seasoning used in churrasco is 'sal grosso' or coarse sea salt. The idea is to let the pure, rich flavor of the high-quality meat be the star of the show.",
+                        "The skewers used are called 'espetos'. The way the meat is carved directly onto your plate ('espeto corrido' or 'running skewer') is the signature style of a true churrascaria.",
+                        "The concept of the green and red card on the table comes from this tradition. It's a simple, non-verbal way to communicate with the passing carvers, letting them know if you're ready for more or taking a break."
+                    ],
+                    es: [
+                        "El arte del 'churrasco' (barbacoa brasileña) comenzó con los Gauchos. Cavaban fosas, encendían un fuego y asaban lentamente grandes cortes de carne en espetos sobre las brasas.",
+                        "Tradicionalmente, el único condimento utilizado en el churrasco es 'sal grosso' o sal marina gruesa. La idea es dejar que el sabor puro de la carne sea el protagonista.",
+                        "Los pinchos utilizados se llaman 'espetos'. La forma en que la carne se corta directamente en tu plato ('espeto corrido') es el estilo característico de una verdadera churrascaría.",
+                        "El concepto de la tarjeta verde y roja en la mesa proviene de esta tradición. Es una forma simple y no verbal de comunicarse con los cortadores, indicando si estás listo para más."
+                    ],
+                    pt: [
+                        "A arte do 'churrasco' começou com os Gaúchos. Eles cavavam buracos no chão, acendiam uma fogueira e assavam lentamente grandes cortes de carne em espetos sobre as brasas.",
+                        "Tradicionalmente, o único tempero usado no churrasco é o sal grosso. A ideia é deixar que o sabor puro e rico da carne de alta qualidade seja a estrela do show.",
+                        "Os espetos utilizados são chamados 'espetos'. A maneira como a carne é cortada diretamente no seu prato ('espeto corrido') é o estilo de assinatura de uma verdadeira churrascaria.",
+                        "O conceito do cartão verde e vermelho na mesa vem dessa tradição. É uma forma simples e não verbal de se comunicar com os passadores, informando se você está pronto para mais ou se está fazendo uma pausa."
+                    ]
+                },
+                meats: {
+                    image: 'https://images.unsplash.com/photo-1621848252036-79a010464323?q=80&w=1974&auto=format&fit=crop',
+                    en: [
+                        "Picanha (Top Sirloin Cap) is considered the 'queen' of Brazilian cuts. The thick cap of fat on top is crucial; it melts as it cooks, basting the meat and keeping it incredibly juicy and flavorful.",
+                        "Fraldinha (Bottom Sirloin) is a long, thin cut known for its strong beefy flavor. It's a favorite in Brazil because it has a fantastic texture and holds seasoning well.",
+                        "What makes Wagyu beef so special is its intense marbling. This fat has a lower melting point, so it literally melts in your mouth, creating an unmatched buttery texture.",
+                        "The Filet Mignon is wrapped in hardwood-smoked, honey-cured bacon because the lean filet gets continuous basting from the bacon fat as it cooks, adding a smoky, savory flavor."
+                    ],
+                    es: [
+                        "La Picanha (Tapa de Cuadril) es considerada la 'reina' de los cortes brasileños. La gruesa capa de grasa en la parte superior es crucial; se derrite al cocinar, bañando la carne y manteniéndola jugosa.",
+                        "La Fraldinha (Vacío) es un corte largo y delgado conocido por su intenso sabor a carne. Es un favorito en Brasil por su fantástica textura y por cómo retiene el condimento.",
+                        "Lo que hace especial a la carne Wagyu es su intenso marmoleo. Esta grasa tiene un punto de fusión más bajo, por lo que literalmente se derrite en la boca, creando una textura mantecosa inigualable.",
+                        "El Filet Mignon se envuelve en tocino ahumado para que el filete magro se bañe continuamente con la grasa del tocino mientras se cocina, añadiendo un sabor ahumado y salado."
+                    ],
+                    pt: [
+                        "A Picanha (Capa de Filé) é considerada a 'rainha' dos cortes brasileiros. A espessa camada de gordura no topo é crucial; ela derrete enquanto cozinha, regando a carne e mantendo-a incrivelmente suculenta e saborosa.",
+                        "A Fraldinha é um corte longo e fino, conhecido por seu forte sabor de carne. É um favorito no Brasil porque tem uma textura fantástica e segura bem o tempero.",
+                        "O que torna a carne Wagyu tão especial é o seu intenso marmoreio. Essa gordura tem um ponto de fusão mais baixo, então ela literalmente derrete na boca, criando uma textura amanteigada inigualável.",
+                        "O Filet Mignon é enrolado em bacon defumado para que o filé magro receba uma rega contínua da gordura do bacon enquanto cozinha, adicionando um sabor defumado e salgado."
+                    ]
+                },
+                drinks: {
+                    image: 'https://images.unsplash.com/photo-1606595243695-a8e0a3de6ab2?q=80&w=1974&auto=format&fit=crop',
+                    en: [
+                        "The Caipirinha is Brazil's national cocktail, made with cachaça, sugar, and lime. Cachaça is a spirit distilled from fermented sugarcane juice. It's like rum's more rustic, flavorful older brother.",
+                        "The name 'Caipirinha' is the diminutive of 'caipira,' which refers to someone from the countryside, roughly translating to 'little countryside drink.' It started as a folk remedy for colds!",
+                        "Unlike rum, which is often made from molasses, cachaça is distilled directly from fresh-pressed sugarcane juice, giving it a grassier, more vibrant flavor profile.",
+                        "When you muddle the lime for a Caipirinha, you're also expressing the essential oils from the peel, which adds a complex, aromatic bitterness that balances the sweetness."
+                    ],
+                    es: [
+                        "La Caipirinha es el cóctel nacional de Brasil, hecho con cachaça, azúcar y lima. La cachaça es un destilado de jugo de caña de azúcar fermentado. Es como el hermano mayor más rústico y sabroso del ron.",
+                        "El nombre 'Caipirinha' es el diminutivo de 'caipira', que se refiere a alguien del campo, traduciéndose como 'pequeña bebida del campo'. ¡Comenzó como un remedio popular para los resfriados!",
+                        "A diferencia del ron, que a menudo se hace de melaza, la cachaça se destila directamente del jugo de caña de azúcar fresco, lo que le da un perfil de sabor más herbáceo y vibrante.",
+                        "Al machacar la lima para una Caipirinha, también estás extrayendo los aceites esenciales de la cáscara, lo que añade un amargor aromático que equilibra el dulzor."
+                    ],
+                    pt: [
+                        "A Caipirinha é o coquetel nacional do Brasil, feito com cachaça, açúcar e limão. A cachaça é uma aguardente destilada do caldo de cana fermentado. É como o irmão mais velho, mais rústico e saboroso do rum.",
+                        "O nome 'Caipirinha' é o diminutivo de 'caipira', que se refere a alguém do campo, traduzindo-se aproximadamente como 'pequena bebida do campo'. Começou como um remédio popular para resfriados!",
+                        "Ao contrário do rum, que muitas vezes é feito de melaço, a cachaça é destilada diretamente do caldo de cana fresco, o que lhe confere um perfil de sabor mais herbal e vibrante.",
+                        "Quando você macera o limão para uma Caipirinha, você também está extraindo os óleos essenciais da casca, o que adiciona um amargor aromático complexo que equilibra a doçura."
+                    ]
+                }
+            };
+
+            // --- Functions ---
+            
+            function showLoading(button) {
+                button.disabled = true;
+                button.innerHTML = `<i class="fas fa-spinner fa-spin"></i>`;
+            }
+
+            function hideLoading(button, key) {
+                 button.disabled = false;
+                 button.innerHTML = translations[currentLanguage][key];
+            }
+
+            function updateUI() {
+                const elements = document.querySelectorAll('[data-lang-key]');
+                elements.forEach(el => {
+                    const key = el.getAttribute('data-lang-key');
+                    if (translations[currentLanguage][key]) {
+                        el.textContent = translations[currentLanguage][key];
+                    }
+                });
+            }
+
+            function displayFact(text, category) {
+                currentFact = { text, category };
+                factText.textContent = text;
+                modalContent.style.backgroundImage = `url(${facts[category].image})`;
+                favoriteBtn.classList.toggle('active', isFavorite(currentFact));
+                modal.classList.remove('hidden');
+            }
+
+            function closeModal() {
+                modal.classList.add('hidden');
+            }
+            
+            function openFavoritesModal() {
+                favoritesList.innerHTML = '';
+                if(favorites.length === 0) {
+                    favoritesList.innerHTML = `<li class="text-gray-400">${translations[currentLanguage].no_favorites}</li>`;
+                } else {
+                    favorites.forEach(fav => {
+                        const li = document.createElement('li');
+                        li.textContent = fav.text;
+                        favoritesList.appendChild(li);
+                    });
+                }
+                favoritesModal.classList.remove('hidden');
+            }
+
+            function closeFavoritesModal() {
+                favoritesModal.classList.add('hidden');
+            }
+            
+            function getRandomFactByCategory(category) {
+                const categoryFacts = facts[category][currentLanguage];
+                if (!categoryFacts || categoryFacts.length === 0) {
+                    displayFact("Sorry, no facts found for this category yet!", category);
+                    return;
+                }
+                const randomIndex = Math.floor(Math.random() * categoryFacts.length);
+                displayFact(categoryFacts[randomIndex], category);
+            }
+
+            function getRandomFactOverall() {
+                const allCategories = Object.keys(facts);
+                const randomCategory = allCategories[Math.floor(Math.random() * allCategories.length)];
+                getRandomFactByCategory(randomCategory);
+            }
+
+            function isFavorite(fact) {
+                return favorites.some(fav => fav.text === fact.text);
+            }
+
+            function toggleFavorite() {
+                if (!currentFact) return;
+                const index = favorites.findIndex(fav => fav.text === currentFact.text);
+                if (index > -1) {
+                    favorites.splice(index, 1);
+                } else {
+                    favorites.push(currentFact);
+                }
+                localStorage.setItem('gaucho_favorites', JSON.stringify(favorites));
+                favoriteBtn.classList.toggle('active', isFavorite(currentFact));
+            }
+
+            // --- Event Listeners ---
+            languageSwitcher.addEventListener('change', (e) => {
+                currentLanguage = e.target.value;
+                updateUI();
+            });
+
+            randomFactBtn.addEventListener('click', (e) => {
+                showLoading(e.currentTarget);
+                setTimeout(() => {
+                    getRandomFactOverall();
+                    hideLoading(e.currentTarget, 'featured_story_button');
+                }, 500); // Simulate loading
+            });
+
+            categoryBtns.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const category = btn.dataset.category;
+                    const key = btn.dataset.langKey;
+                    showLoading(e.currentTarget);
+                    setTimeout(() => {
+                       getRandomFactByCategory(category);
+                       hideLoading(e.currentTarget, key);
+                    }, 500);
+                });
+            });
+
+            closeModalBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => e.target === modal && closeModal());
+            
+            favoriteBtn.addEventListener('click', toggleFavorite);
+            
+            showFavoritesBtn.addEventListener('click', openFavoritesModal);
+            closeFavoritesModalBtn.addEventListener('click', closeFavoritesModal);
+            favoritesModal.addEventListener('click', (e) => e.target === favoritesModal && closeFavoritesModal());
+
+            // Initial UI setup
+            updateUI();
+        });
+    </script>
+</body>
+</html>
